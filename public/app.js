@@ -55,6 +55,22 @@ function setStatus(text, kind = 'muted') {
   serviceStatus.classList.add('badge-muted');
 }
 
+function buildFfmpegErrorMessage(data) {
+  const missing = [];
+
+  if (data.ffmpegReady === false) {
+    missing.push(`FFmpeg (${data.ffmpegCommand || 'ffmpeg'})`);
+  }
+
+  if (data.ffprobeReady === false) {
+    missing.push(`FFprobe (${data.ffprobeCommand || 'ffprobe'})`);
+  }
+
+  const details = [data.ffmpegError, data.ffprobeError].filter(Boolean).join('；');
+
+  return `${missing.join(' / ')} 未就绪。请先安装 FFmpeg，或在 .env / .env.local 中设置 FFMPEG_PATH 与 FFPROBE_PATH。Windows 常见路径：C:\\ffmpeg\\bin\\ffmpeg.exe 与 C:\\ffmpeg\\bin\\ffprobe.exe。${details ? ` 详细信息：${details}` : ''}`;
+}
+
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return '时长未知';
@@ -181,6 +197,12 @@ async function fetchHealth() {
 
     if (!data.ok) {
       throw new Error('health failed');
+    }
+
+    if (data.ffmpegReady === false || data.ffprobeReady === false) {
+      setStatus('FFmpeg 未就绪', 'danger');
+      showMessage(buildFfmpegErrorMessage(data), true);
+      return;
     }
 
     if (data.transcriptionProvider === 'local') {

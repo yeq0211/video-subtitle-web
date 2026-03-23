@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 
-import ffmpegPath from 'ffmpeg-static';
-import ffprobe from 'ffprobe-static';
+import { config } from '../config.js';
 
-const ffprobePath = ffprobe.path;
+const WINDOWS_DEFAULT_FFMPEG_PATH = path.win32.join('C:\\', 'ffmpeg', 'bin', 'ffmpeg.exe');
+const WINDOWS_DEFAULT_FFPROBE_PATH = path.win32.join('C:\\', 'ffmpeg', 'bin', 'ffprobe.exe');
 
 const TEXT_SUBTITLE_CODECS = new Set([
   'ass',
@@ -23,6 +25,21 @@ const BITMAP_SUBTITLE_CODECS = new Set([
   'pgssub',
   'xsub',
 ]);
+
+function resolveBinaryCommand(explicitPath, defaultWindowsPath, fallbackCommand) {
+  if (explicitPath) {
+    return explicitPath;
+  }
+
+  if (process.platform === 'win32' && existsSync(defaultWindowsPath)) {
+    return defaultWindowsPath;
+  }
+
+  return fallbackCommand;
+}
+
+export const ffmpegCommand = resolveBinaryCommand(config.ffmpegPath, WINDOWS_DEFAULT_FFMPEG_PATH, 'ffmpeg');
+export const ffprobeCommand = resolveBinaryCommand(config.ffprobePath, WINDOWS_DEFAULT_FFPROBE_PATH, 'ffprobe');
 
 function runProcess(commandPath, args) {
   return new Promise((resolve, reject) => {
@@ -53,8 +70,74 @@ function runProcess(commandPath, args) {
   });
 }
 
+function extractVersionLine(output) {
+  return String(output || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+}
+
+async function probeBinary(commandPath) {
+  try {
+    const { stdout, stderr } = await runProcess(commandPath, ['-version']);
+
+    return {
+      ready: true,
+      command: commandPath,
+      version: extractVersionLine(stdout) || extractVersionLine(stderr) || null,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      ready: false,
+      command: commandPath,
+      version: null,
+      error: error.message || String(error),
+    };
+  }
+}
+
+function buildMissingBinaryMessage(status) {
+  const missing = [];
+
+  if (!status.ffmpeg.ready) {
+    missing.push(`FFmpeg (${status.ffmpeg.command})`);
+  }
+
+  if (!status.ffprobe.ready) {
+    missing.push(`FFprobe (${status.ffprobe.command})`);
+  }
+
+  return [
+    `未找到 ${missing.join('、')}。`,
+    '请先安装 FFmpeg，或在 .env / .env.local 中设置 FFMPEG_PATH 与 FFPROBE_PATH。',
+    'Windows 常见路径：C:\\ffmpeg\\bin\\ffmpeg.exe 和 C:\\ffmpeg\\bin\\ffprobe.exe。',
+    'Linux / macOS 可将 ffmpeg 与 ffprobe 加入 PATH，或设置对应环境变量。',
+  ].join(' ');
+}
+
+export async function getFfmpegStatus() {
+  const [ffmpeg, ffprobe] = await Promise.all([probeBinary(ffmpegCommand), probeBinary(ffprobeCommand)]);
+
+  return {
+    ready: ffmpeg.ready && ffprobe.ready,
+    ffmpeg,
+    ffprobe,
+  };
+}
+
+export async function ensureFfmpegRuntime() {
+  const status = await getFfmpegStatus();
+
+  if (status.ready) {
+    return status;
+  }
+
+  throw new Error(buildMissingBinaryMessage(status));
+}
+
 export async function probeMedia(inputPath) {
-  const { stdout } = await runProcess(ffprobePath, [
+  const { stdout } = await runProcess(ffprobeCommand, [
     '-v',
     'error',
     '-print_format',
@@ -109,7 +192,7 @@ export function chooseSubtitleStream(streams, preferredLanguage = '') {
 }
 
 export async function extractSubtitleAsFormat(inputPath, streamIndex, outputPath, format) {
-  await runProcess(ffmpegPath, [
+  await runProcess(ffmpegCommand, [
     '-y',
     '-v',
     'error',
@@ -140,5 +223,5 @@ export async function extractAudioChunk(inputPath, outputPath, options = {}) {
 
   args.push('-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', outputPath);
 
-  await runProcess(ffmpegPath, args);
+  await runProcess(ffmpegCommand, args);
 }

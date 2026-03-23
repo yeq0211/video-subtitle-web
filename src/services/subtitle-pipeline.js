@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config, isAiConfigured, isLocalTranscriptionEnabled } from '../config.js';
 import {
   chooseSubtitleStream,
+  ensureFfmpegRuntime,
   extractAudioChunk,
   extractSubtitleAsFormat,
   getDurationSeconds,
@@ -243,6 +244,8 @@ async function transcribeWithLocalProvider(videoPath, jobDir, language) {
 }
 
 export async function processVideoFile({ videoPath, originalName, jobDir, language }) {
+  await ensureFfmpegRuntime();
+
   const embedded = await tryExtractEmbeddedSubtitles(videoPath, jobDir, language);
   const durationSeconds = getDurationSeconds(embedded.probeResult);
 

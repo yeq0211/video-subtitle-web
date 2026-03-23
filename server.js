@@ -7,6 +7,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { config, isAiConfigured, isLocalTranscriptionEnabled, loadedEnvFile } from './src/config.js';
+import { getFfmpegStatus } from './src/lib/ffmpeg.js';
 import { createJobDirectory, removeTarget, sanitizeFilename } from './src/lib/fs-utils.js';
 import { getLocalAsrStatus } from './src/services/local-asr.js';
 import { getRelayCapabilities } from './src/services/openai-compatible.js';
@@ -47,6 +48,27 @@ export async function createApp() {
   app.get('/api/health', async (_request, response) => {
     let relay = null;
     let localAsr = null;
+    let ffmpeg = null;
+
+    try {
+      ffmpeg = await getFfmpegStatus();
+    } catch (error) {
+      ffmpeg = {
+        ready: false,
+        ffmpeg: {
+          ready: false,
+          command: config.ffmpegPath || 'ffmpeg',
+          version: null,
+          error: error.message,
+        },
+        ffprobe: {
+          ready: false,
+          command: config.ffprobePath || 'ffprobe',
+          version: null,
+          error: error.message,
+        },
+      };
+    }
 
     if (isLocalTranscriptionEnabled()) {
       try {
@@ -88,6 +110,14 @@ export async function createApp() {
       localAsrPython: localAsr?.python ?? null,
       localAsrDevice: config.localAsrDevice,
       localAsrModel: config.localAsrModel,
+      ffmpegReady: ffmpeg?.ready ?? null,
+      ffmpegCommand: ffmpeg?.ffmpeg?.command ?? null,
+      ffmpegVersion: ffmpeg?.ffmpeg?.version ?? null,
+      ffmpegError: ffmpeg?.ffmpeg?.error ?? null,
+      ffprobeReady: ffmpeg?.ffprobe?.ready ?? null,
+      ffprobeCommand: ffmpeg?.ffprobe?.command ?? null,
+      ffprobeVersion: ffmpeg?.ffprobe?.version ?? null,
+      ffprobeError: ffmpeg?.ffprobe?.error ?? null,
       transcriptionModel: config.aiTranscriptionModel,
       postProcessModel: config.aiPostProcessModel,
       postProcessEnabled: isLocalTranscriptionEnabled() ? false : config.enablePostProcess,

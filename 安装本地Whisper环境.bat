@@ -31,6 +31,8 @@ if errorlevel 1 (
 
 echo.
 echo Done.
+echo - FFmpeg is no longer bundled in node_modules.
+echo - Put ffmpeg.exe / ffprobe.exe in C:\ffmpeg\bin\, or set FFMPEG_PATH / FFPROBE_PATH.
 echo - The first local transcription will download the Whisper model.
 echo - If you want to pre-download the model manually, ask Codex for the prefetch command.
 echo.

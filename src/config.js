@@ -65,6 +65,8 @@ export const config = {
   port: toPositiveInteger(process.env.PORT, 3000, 1, 65535),
   tempRoot: process.env.TEMP_ROOT || path.join(os.tmpdir(), 'video-subtitle-web'),
   transcriptionProvider: (process.env.TRANSCRIPTION_PROVIDER || 'local').toLowerCase(),
+  ffmpegPath: stripWrappingQuotes(process.env.FFMPEG_PATH || process.env.FFMPEG_BIN),
+  ffprobePath: stripWrappingQuotes(process.env.FFPROBE_PATH),
   aiBaseUrl: trimTrailingSlash(process.env.AI_BASE_URL),
   aiApiKey: stripWrappingQuotes(process.env.AI_API_KEY),
   aiTranscriptionModel: process.env.AI_TRANSCRIPTION_MODEL || 'gpt-4o-mini-transcribe',
