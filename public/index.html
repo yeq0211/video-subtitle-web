@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>视频提取字幕</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <p class="eyebrow">Video Subtitle Web</p>
+        <h1>上传视频，自动提取或生成字幕</h1>
+        <p class="subtext">先读内嵌字幕；没有文本字幕时，再从音频转写并生成字幕文件。</p>
+      </section>
+
+      <section class="panel">
+        <div class="status-row">
+          <span class="status-label">服务状态</span>
+          <span id="serviceStatus" class="badge badge-muted">检测中</span>
+        </div>
+
+        <form id="extractForm" class="form">
+          <label class="file-picker">
+            <span>选择视频文件</span>
+            <input id="videoInput" name="video" type="file" accept="video/*,.mkv,.mp4,.mov,.avi,.webm" required />
+          </label>
+
+          <label class="field">
+            <span>语言（可选）</span>
+            <input id="languageInput" name="language" type="text" placeholder="例如 zh / en / ja" />
+          </label>
+
+          <button id="submitButton" type="submit">开始提取字幕</button>
+        </form>
+      </section>
+
+      <section id="previewPanel" class="panel hidden">
+        <div class="section-head">
+          <h2>视频预览</h2>
+          <span id="sourceBadge" class="badge"></span>
+        </div>
+        <video id="videoPreview" controls playsinline></video>
+      </section>
+
+      <section id="resultPanel" class="panel hidden">
+        <div class="section-head">
+          <h2>提取结果</h2>
+          <span id="durationText" class="muted"></span>
+        </div>
+
+        <div id="metaInfo" class="meta-grid"></div>
+
+        <div class="actions">
+          <button id="downloadVtt" type="button" class="secondary">下载 VTT</button>
+          <button id="downloadSrt" type="button" class="secondary">下载 SRT</button>
+          <button id="copyText" type="button" class="secondary">复制文本</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-target="vttOutput" type="button">VTT</button>
+          <button class="tab" data-target="srtOutput" type="button">SRT</button>
+          <button class="tab" data-target="textOutput" type="button">纯文本</button>
+        </div>
+
+        <pre id="vttOutput" class="output"></pre>
+        <pre id="srtOutput" class="output hidden"></pre>
+        <pre id="textOutput" class="output hidden"></pre>
+      </section>
+
+      <section id="messagePanel" class="panel hidden">
+        <p id="messageText" class="message"></p>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

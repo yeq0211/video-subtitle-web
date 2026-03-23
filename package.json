@@ -1,0 +1,20 @@
+{
+  "name": "video-subtitle-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "check": "node --check server.js && node --check src/config.js && node --check src/lib/ffmpeg.js && node --check src/lib/fs-utils.js && node --check src/lib/subtitle-format.js && node --check src/services/local-asr.js && node --check src/services/openai-compatible.js && node --check src/services/subtitle-pipeline.js && node --check public/app.js && py -m py_compile python\\local_asr.py"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0",
+    "form-data": "^4.0.4",
+    "multer": "^2.0.2"
+  }
+}
